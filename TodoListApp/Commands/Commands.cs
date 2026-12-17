@@ -158,6 +158,7 @@ public sealed class HelpCommand : ICommand
         Console.WriteLine("Доступные команды:");
         Console.WriteLine("add [текст] [--multiline|-m] — добавить задачу; в многострочном режиме завершите ввод !end");
         Console.WriteLine("view [-i] [-s] [-d] [-a] — показать задачи (индекс, статус, дату или всё)");
+        Console.WriteLine("Примеры флагов: view -is, view --all, add -m.");
         Console.WriteLine("read <idx> — показать полную информацию о задаче");
         Console.WriteLine("update <idx> \"новый текст\" — изменить задачу");
         Console.WriteLine("delete <idx> — удалить задачу");
