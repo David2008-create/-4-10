@@ -22,3 +22,15 @@ jobs:
         run: dotnet restore TodoListApp/TodoListApp.csproj
       - name: Build
         run: dotnet build TodoListApp/TodoListApp.csproj --configuration Release --no-restore
+      - name: Smoke test commands and persistence
+        shell: bash
+        run: |
+          set -o pipefail
+          printf 'Test\nUser\n2000\nadd Первая задача\nadd -m\nСтрока один\nСтрока два\n!end\nview -a\nread 0\nstatus 0 completed\nundo\nredo\ndelete 1\nundo\nprofile\nexit\n' | dotnet run --project TodoListApp/TodoListApp.csproj --configuration Release --no-build | tee /tmp/todolist-smoke.log
+          grep -q 'Задача добавлена.' /tmp/todolist-smoke.log
+          grep -q 'Статус изменён.' /tmp/todolist-smoke.log
+          grep -q 'Последнее действие отменено.' /tmp/todolist-smoke.log
+          grep -q 'Действие повторено.' /tmp/todolist-smoke.log
+          printf 'view --all\nprofile\nexit\n' | dotnet run --project TodoListApp/TodoListApp.csproj --configuration Release --no-build | tee /tmp/todolist-reload.log
+          grep -q 'Первая задача' /tmp/todolist-reload.log
+          grep -q 'Test User' /tmp/todolist-reload.log
