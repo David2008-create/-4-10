@@ -26,8 +26,9 @@ public sealed class AddCommand : IStateChangingCommand
 
     public void Execute()
     {
-        string text = _text ?? ReadText();
-        _addedItem = new TodoItem(text);
+        // При повторном выполнении после undo используем тот же объект,
+        // чтобы не запрашивать текст заново и не менять дату создания.
+        _addedItem ??= new TodoItem(_text ?? ReadText());
         AppInfo.Todos.Add(_addedItem);
         CommandStorage.Save();
         Console.WriteLine("Задача добавлена.");
