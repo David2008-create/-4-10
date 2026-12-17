@@ -18,17 +18,17 @@ internal static class CommandStorage
 
 public sealed class AddCommand : IStateChangingCommand
 {
-    private readonly string? _text;
-    private readonly bool _multiline;
+    public string? Text { get; }
+    public bool Multiline { get; }
     private TodoItem? _addedItem;
 
-    public AddCommand(string? text, bool multiline) { _text = text; _multiline = multiline; }
+    public AddCommand(string? text, bool multiline) { Text = text; Multiline = multiline; }
 
     public void Execute()
     {
         // При повторном выполнении после undo используем тот же объект,
         // чтобы не запрашивать текст заново и не менять дату создания.
-        _addedItem ??= new TodoItem(_text ?? ReadText());
+        _addedItem ??= new TodoItem(Text ?? ReadText());
         AppInfo.Todos.Add(_addedItem);
         CommandStorage.Save();
         Console.WriteLine("Задача добавлена.");
@@ -36,7 +36,7 @@ public sealed class AddCommand : IStateChangingCommand
 
     private string ReadText()
     {
-        if (!_multiline) return Console.ReadLine() ?? string.Empty;
+        if (!Multiline) return Console.ReadLine() ?? string.Empty;
         Console.WriteLine("Введите строки задачи. Для завершения введите !end:");
         var lines = new List<string>();
         while (true)
@@ -61,79 +61,81 @@ public sealed class AddCommand : IStateChangingCommand
 
 public sealed class ViewCommand : ICommand
 {
-    private readonly bool _showIndex, _showStatus, _showDate;
+    public bool ShowIndex { get; }
+    public bool ShowStatus { get; }
+    public bool ShowDate { get; }
     public ViewCommand(bool showIndex, bool showStatus, bool showDate)
-    { _showIndex = showIndex; _showStatus = showStatus; _showDate = showDate; }
-    public void Execute() => AppInfo.Todos.View(_showIndex, _showStatus, _showDate);
+    { ShowIndex = showIndex; ShowStatus = showStatus; ShowDate = showDate; }
+    public void Execute() => AppInfo.Todos.View(ShowIndex, ShowStatus, ShowDate);
     public void Unexecute() { }
 }
 
 public sealed class ReadCommand : ICommand
 {
-    private readonly int _index;
-    public ReadCommand(int index) => _index = index;
-    public void Execute() => Console.WriteLine(AppInfo.Todos.GetItem(_index).GetFullInfo());
+    public int Index { get; }
+    public ReadCommand(int index) => Index = index;
+    public void Execute() => Console.WriteLine(AppInfo.Todos.GetItem(Index).GetFullInfo());
     public void Unexecute() { }
 }
 
 public sealed class DeleteCommand : IStateChangingCommand
 {
-    private readonly int _index;
+    public int Index { get; }
     private TodoItem? _deletedItem;
-    public DeleteCommand(int index) => _index = index;
+    public DeleteCommand(int index) => Index = index;
     public void Execute()
     {
-        _deletedItem = AppInfo.Todos.Delete(_index);
+        _deletedItem = AppInfo.Todos.Delete(Index);
         CommandStorage.Save();
         Console.WriteLine("Задача удалена.");
     }
     public void Unexecute()
     {
         if (_deletedItem is null) return;
-        AppInfo.Todos.Insert(Math.Min(_index, AppInfo.Todos.Count), _deletedItem);
+        AppInfo.Todos.Insert(Math.Min(Index, AppInfo.Todos.Count), _deletedItem);
         CommandStorage.Save();
     }
 }
 
 public sealed class UpdateCommand : IStateChangingCommand
 {
-    private readonly int _index;
-    private readonly string _newText;
+    public int Index { get; }
+    public string NewText { get; }
     private string? _oldText;
     private TodoStatus _oldStatus;
     private DateTime _oldDate;
-    public UpdateCommand(int index, string newText) { _index = index; _newText = newText; }
+    public UpdateCommand(int index, string newText) { Index = index; NewText = newText; }
     public void Execute()
     {
-        TodoItem item = AppInfo.Todos.GetItem(_index);
+        TodoItem item = AppInfo.Todos.GetItem(Index);
         _oldText ??= item.Text;
         _oldStatus = item.Status;
         _oldDate = item.LastUpdate;
-        item.UpdateText(_newText);
+        item.UpdateText(NewText);
         CommandStorage.Save();
         Console.WriteLine("Задача обновлена.");
     }
     public void Unexecute()
     {
         if (_oldText is null) return;
-        AppInfo.Todos.GetItem(_index).Restore(_oldText, _oldStatus, _oldDate);
+        AppInfo.Todos.GetItem(Index).Restore(_oldText, _oldStatus, _oldDate);
         CommandStorage.Save();
     }
 }
 
 public sealed class StatusCommand : IStateChangingCommand
 {
-    private readonly int _index;
-    private readonly TodoStatus _newStatus;
+    public int Index { get; }
+    public TodoStatus NewStatus { get; }
     private TodoStatus _oldStatus;
     private DateTime _oldDate;
     private bool _captured;
-    public StatusCommand(int index, TodoStatus status) { _index = index; _newStatus = status; }
+    public StatusCommand(int index, TodoStatus status) { Index = index; NewStatus = status; }
     public void Execute()
     {
-        TodoItem item = AppInfo.Todos.GetItem(_index);
+        TodoItem item = AppInfo.Todos.GetItem(Index);
         if (!_captured) { _oldStatus = item.Status; _oldDate = item.LastUpdate; _captured = true; }
-        item.SetStatus(_newStatus);
+        item.SetStatus(NewStatus);
         CommandStorage.Save();
         Console.WriteLine("Статус изменён.");
     }
