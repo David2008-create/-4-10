@@ -9,12 +9,15 @@ public static class FileManager
 
     public static void SaveProfile(Profile profile, string filePath)
     {
+        PrepareFile(filePath);
         string[] lines = { profile.FirstName, profile.LastName, profile.BirthYear.ToString() };
         File.WriteAllLines(filePath, lines, Encoding.UTF8);
     }
 
     public static Profile LoadProfile(string filePath)
     {
+        if (!File.Exists(filePath))
+            throw new FileNotFoundException("Файл профиля не найден.", filePath);
         string[] lines = File.ReadAllLines(filePath, Encoding.UTF8);
         if (lines.Length < 3 || !int.TryParse(lines[2], out int birthYear))
             throw new InvalidDataException("Файл профиля имеет неверный формат.");
@@ -23,6 +26,7 @@ public static class FileManager
 
     public static void SaveTodos(TodoList todos, string filePath)
     {
+        PrepareFile(filePath);
         var lines = new List<string> { "Index;Text;Status;LastUpdate" };
         int index = 0;
         foreach (TodoItem item in todos)
@@ -35,6 +39,8 @@ public static class FileManager
 
     public static TodoList LoadTodos(string filePath)
     {
+        if (!File.Exists(filePath))
+            throw new FileNotFoundException("Файл задач не найден.", filePath);
         var todos = new TodoList();
         string[] lines = File.ReadAllLines(filePath, Encoding.UTF8);
         foreach (string line in lines.Skip(1))
@@ -48,6 +54,19 @@ public static class FileManager
             todos.Add(new TodoItem(UnescapeCsv(parts[1]), status, date));
         }
         return todos;
+    }
+
+    private static void PrepareFile(string filePath)
+    {
+        string? directory = Path.GetDirectoryName(filePath);
+        if (!string.IsNullOrEmpty(directory))
+            Directory.CreateDirectory(directory);
+
+        // Создаём файл при первом сохранении; существующий файл будет перезаписан.
+        if (!File.Exists(filePath))
+        {
+            using FileStream stream = File.Create(filePath);
+        }
     }
 
     private static string EscapeCsv(string text) =>
