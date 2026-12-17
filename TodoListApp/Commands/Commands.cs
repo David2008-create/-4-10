@@ -142,7 +142,7 @@ public sealed class StatusCommand : IStateChangingCommand
     public void Unexecute()
     {
         if (!_captured) return;
-        TodoItem item = AppInfo.Todos.GetItem(_index);
+        TodoItem item = AppInfo.Todos.GetItem(Index);
         item.Restore(item.Text, _oldStatus, _oldDate);
         CommandStorage.Save();
     }
