@@ -27,9 +27,7 @@ public static class FileManager
         int index = 0;
         foreach (TodoItem item in todos)
         {
-            string text = item.Text.Replace("\\", "\\\\").Replace("\r", "")
-                .Replace("\n", "\\n").Replace(";", "\\;");
-            lines.Add($"{index};{text};{item.Status};{item.LastUpdate:O}");
+            lines.Add($"{index};{EscapeCsv(item.Text)};{item.Status};{item.LastUpdate:O}");
             index++;
         }
         File.WriteAllLines(filePath, lines, new UTF8Encoding(false));
@@ -47,33 +45,41 @@ public static class FileManager
             if (!Enum.TryParse(parts[2], true, out TodoStatus status)) status = TodoStatus.NotStarted;
             if (!DateTime.TryParse(parts[3], null, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime date))
                 date = DateTime.Now;
-            string text = parts[1].Replace("\\;", ";").Replace("\\n", "\n").Replace("\\\\", "\\");
-            todos.Add(new TodoItem(text, status, date));
+            todos.Add(new TodoItem(UnescapeCsv(parts[1]), status, date));
         }
         return todos;
     }
+
+    private static string EscapeCsv(string text) =>
+        "\"" + text.Replace("\"", "\"\"").Replace("\n", "\\n") + "\"";
+
+    private static string UnescapeCsv(string text) =>
+        text.Trim('"').Replace("\"\"", "\"").Replace("\\n", "\n");
 
     private static string[] SplitCsvLine(string line)
     {
         var parts = new List<string>();
         var current = new StringBuilder();
-        bool escaped = false;
-        foreach (char character in line)
+        bool inQuotes = false;
+        for (int i = 0; i < line.Length; i++)
         {
-            if (escaped)
+            char character = line[i];
+            if (character == '"')
             {
-                current.Append('\\').Append(character);
-                escaped = false;
+                if (inQuotes && i + 1 < line.Length && line[i + 1] == '"')
+                {
+                    current.Append("\"\"");
+                    i++;
+                }
+                else inQuotes = !inQuotes;
             }
-            else if (character == '\\') escaped = true;
-            else if (character == ';')
+            else if (character == ';' && !inQuotes)
             {
                 parts.Add(current.ToString());
                 current.Clear();
             }
             else current.Append(character);
         }
-        if (escaped) current.Append('\\');
         parts.Add(current.ToString());
         return parts.ToArray();
     }
